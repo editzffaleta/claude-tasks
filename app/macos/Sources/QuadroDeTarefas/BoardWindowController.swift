@@ -83,7 +83,7 @@ final class BoardWindowController: NSWindowController, NSWindowDelegate, WKNavig
         Task { @MainActor in
             let problem = await Task.detached(priority: .userInitiated) { await BoardService.ensureRunning() }.value
             if let problem {
-                self.status.showError("Não deu para abrir o quadro", detail: problem, canOpenLog: Config.serverLog != nil)
+                self.status.showError("Não deu para abrir o quadro", detail: problem, canOpenLog: FileManager.default.fileExists(atPath: Config.serverLog.path))
                 self.saveTestSnapshot()
             } else {
                 self.status.showLoading("Abrindo o quadro…")
@@ -182,7 +182,7 @@ final class BoardWindowController: NSWindowController, NSWindowDelegate, WKNavig
         if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
         if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 { return }
         if isMain {
-            status.showError("O quadro parou de responder", detail: "\(nsError.localizedDescription)\nO serviço pode estar reiniciando. Tente de novo em alguns segundos.", canOpenLog: Config.serverLog != nil)
+            status.showError("O quadro parou de responder", detail: "\(nsError.localizedDescription)\nO serviço pode estar reiniciando. Tente de novo em alguns segundos.", canOpenLog: FileManager.default.fileExists(atPath: Config.serverLog.path))
         }
     }
 

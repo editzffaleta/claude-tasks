@@ -9,10 +9,13 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 NODE="${NODE:-$(command -v node)}"
 DOMAIN="gui/$(id -u)"
+# O log e a pasta de trabalho ficam fora da pasta do projeto. Com o projeto num disco externo,
+# o macOS não deixa o launchd usar caminhos dentro dele, e o serviço nem chega a subir (EX_CONFIG).
+LOGS="$HOME/Library/Logs/claude-tasks"
 
 case "${1:-}" in
   install)
-    mkdir -p "$HOME/Library/LaunchAgents" "$DIR/data"
+    mkdir -p "$HOME/Library/LaunchAgents" "$DIR/data" "$LOGS"
     # Libera a porta caso o painel esteja rodando à mão.
     lsof -tiTCP:"${CLAUDE_TASKS_PORT:-4317}" -sTCP:LISTEN | xargs kill 2>/dev/null || true
     cat > "$PLIST" <<EOF
@@ -27,18 +30,25 @@ case "${1:-}" in
     <string>--no-warnings</string>
     <string>$DIR/src/server.js</string>
   </array>
-  <key>WorkingDirectory</key><string>$DIR</string>
+  <key>WorkingDirectory</key><string>$HOME</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>30</integer>
-  <key>StandardOutPath</key><string>$DIR/data/server.log</string>
-  <key>StandardErrorPath</key><string>$DIR/data/server.log</string>
+  <key>StandardOutPath</key><string>$LOGS/server.log</string>
+  <key>StandardErrorPath</key><string>$LOGS/server.log</string>
 </dict>
 </plist>
 EOF
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
+    # O launchd termina de descarregar o serviço depois que o bootout volta.
+    # Registrar antes disso falha com "Bootstrap failed: 5: Input/output error".
+    for _ in $(seq 1 50); do
+      launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 || break
+      sleep 0.2
+    done
     launchctl bootstrap "$DOMAIN" "$PLIST"
     echo "Painel rodando em http://localhost:${CLAUDE_TASKS_PORT:-4317} (inicia sozinho no login)."
+    echo "Log: $LOGS/server.log"
     ;;
   uninstall)
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true

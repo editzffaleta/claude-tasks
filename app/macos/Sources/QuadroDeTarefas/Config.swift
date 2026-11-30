@@ -16,13 +16,14 @@ enum Config {
         return URL(string: text) ?? URL(string: "http://localhost:4317")!
     }()
 
-    /// A pasta do claude-tasks, para instalar o serviço e abrir o log quando o painel não liga.
+    /// A pasta do claude-tasks, para instalar o serviço quando o painel não liga.
     static let repo: URL? = info("ClaudeTasksRepo").map { URL(fileURLWithPath: $0, isDirectory: true) }
 
     /// O Node usado pelo serviço: um app aberto pelo Dock não tem o PATH do Terminal.
     static let node: String? = info("ClaudeTasksNode")
 
-    static var serverLog: URL? { repo?.appendingPathComponent("data/server.log") }
+    /// O log do serviço. Fica fora da pasta do projeto: é onde o bin/service.sh manda o launchd gravar.
+    static let serverLog = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/claude-tasks/server.log")
     static let docsURL = URL(string: "https://github.com/editzffaleta/claude-tasks#readme")!
 
     /// Endereços do próprio quadro ficam no app; o resto abre no navegador padrão.

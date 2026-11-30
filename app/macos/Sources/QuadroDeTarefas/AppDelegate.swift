@@ -49,10 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openLog(_ sender: Any?) { Self.openServerLog() }
 
     static func openServerLog() {
-        guard let log = Config.serverLog, FileManager.default.fileExists(atPath: log.path) else {
+        let log = Config.serverLog
+        guard FileManager.default.fileExists(atPath: log.path) else {
             let alert = NSAlert()
             alert.messageText = "Ainda não há log do servidor"
-            alert.informativeText = "O log aparece em data/server.log, na pasta do claude-tasks, depois que o serviço roda pela primeira vez."
+            alert.informativeText = "O log aparece em ~/Library/Logs/claude-tasks/server.log depois que o serviço roda pela primeira vez."
             alert.runModal()
             return
         }

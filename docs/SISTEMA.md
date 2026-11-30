@@ -287,7 +287,7 @@ Depois:
 
 - `RunAtLoad`: inicia no login.
 - `KeepAlive`: reinicia se o processo cair, com `ThrottleInterval` de 30 s.
-- Saída e erros vão para `data/server.log`.
+- Saída e erros vão para `~/Library/Logs/claude-tasks/server.log`. O log e a pasta de trabalho do serviço ficam fora da pasta do projeto porque, com o projeto num disco externo, o macOS não deixa o launchd usar caminhos dentro dele e o serviço não sobe.
 - O Node usado é o da variável `NODE` ou o primeiro `node` do `PATH`.
 
 | Ação | Comando |
@@ -296,7 +296,7 @@ Depois:
 | Remover | `bin/service.sh uninstall` |
 | Reiniciar (após atualizar o código) | `launchctl kickstart -k gui/$(id -u)/com.claude-tasks.dashboard` |
 | Ver estado | `launchctl print gui/$(id -u)/com.claude-tasks.dashboard` |
-| Ver log | `tail -f data/server.log` |
+| Ver log | `tail -f ~/Library/Logs/claude-tasks/server.log` |
 
 O `install` mata qualquer processo que já esteja ouvindo na porta antes de registrar o serviço.
 
@@ -368,7 +368,7 @@ O hook `bin/session-start.js` também precisa ler o banco: funciona direto na op
 | Avatares | `data/avatars/<user\|project\|organization>-<id>-<timestamp>.<ext>` |
 | Chave dos segredos | `data/secret.key` (modo 0600) |
 | Backups | `data/backup-v<versão>-<timestamp>.db` (migrações) e `data/backup-manual-<data>.db` (Administração) |
-| Log do serviço | `data/server.log` |
+| Log do serviço | `~/Library/Logs/claude-tasks/server.log` |
 
 > Guarde o `secret.key` junto com o banco. Sem ele, as senhas de SMTP e IMAP, as chaves de API e os tokens das sincronizações não podem ser lidos: o painel continua funcionando, mas esses segredos precisam ser preenchidos de novo (veja [Solução de problemas](#17-solução-de-problemas)).
 
@@ -1724,7 +1724,7 @@ npm run mcp # servidor MCP no terminal (stdio)
 
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
-| O painel não abre | serviço parado | `launchctl print gui/$(id -u)/com.claude-tasks.dashboard`; veja `data/server.log`; `bin/service.sh install` |
+| O painel não abre | serviço parado | `launchctl print gui/$(id -u)/com.claude-tasks.dashboard`; veja `~/Library/Logs/claude-tasks/server.log`; `bin/service.sh install` |
 | "A porta 4317 já está em uso" | outro processo na porta | `lsof -iTCP:4317 -sTCP:LISTEN` e encerre-o, ou mude a porta |
 | `{"error":"Host não permitido"}` | o endereço usado não está na lista | acrescente o `host:porta` em `CLAUDE_TASKS_HOSTS` (ou `*` atrás de um proxy que valida o domínio) |
 | Painel mostra "sem conexão" | servidor caiu, está reiniciando ou um proxy corta o SSE | aguarde o launchd (até 30 s) ou veja o log; atrás de proxy o painel cai sozinho para polling |
