@@ -1623,9 +1623,9 @@ Use sempre `CLAUDE_TASKS_DB=/tmp/teste.db` (ou outro banco descartável) para n�
 - **Acesso.** `manage_members` dá e tira papéis em projetos, workspaces e organizações (o papel de dono, só quem é dono). Não existem ferramentas para criar convites, mudar o papel da conta ou senhas: isso fica só no painel, com login.
 - **Links públicos.** `share_link` cria endereços que qualquer pessoa abre sem login (só leitura, sem e-mails nem tempo). Revogue com `action: "revoke"`.
 - **Segredos.** Senhas de IMAP e tokens de sincronização passados às ferramentas são cifrados no banco (AES-256-GCM, chave em `data/secret.key`) e nunca voltam nas respostas.
-- **Arquivos.** `attach_file`, `import_tasks` (`path`) e `export_tasks` (`path`) leem e gravam no caminho indicado com as permissões do seu usuário. `get_attachment` só lê arquivos que já estão em `data/attachments`.
+- **Arquivos.** `attach_file`, `import_tasks` (`path`) e `export_tasks` (`path`) leem e gravam no caminho indicado com as permissões do seu usuário. Por isso só funcionam nas sessões locais: no chat do painel e com `CLAUDE_TASKS_ENFORCE` definida, elas recusam o pedido. `get_attachment` só lê arquivos que já estão em `data/attachments`.
 - **Mapa do código.** `code_map` só lê: roda a consulta do próprio plugin (nunca o `consulta.mjs` gravado na pasta do projeto, que poderia ter vindo de qualquer lugar) sobre o `mapa-do-codigo/grafo.json` do projeto, com o Node e limite de 30 s, e devolve o texto.
-- **Chat do painel.** Com o provedor `claude-cli`, usa este mesmo MCP com `--strict-mcp-config` e `--tools ""` (sem acesso a arquivos ou terminal), iniciado com `CLAUDE_TASKS_USER` e `CLAUDE_TASKS_ENFORCE=1`. Com os provedores de API, as ferramentas rodam dentro do servidor. Nos três casos valem as permissões de quem conversa.
+- **Chat do painel.** Com o provedor `claude-cli`, usa este mesmo MCP com `--strict-mcp-config` e `--tools ""` (sem as ferramentas de arquivos e terminal da própria CLI; as ferramentas do quadro que leem ou gravam arquivos também ficam bloqueadas), iniciado com `CLAUDE_TASKS_USER` e `CLAUDE_TASKS_ENFORCE=1`. Com os provedores de API, as ferramentas rodam dentro do servidor. Nos três casos valem as permissões de quem conversa.
 
 ---
 
