@@ -118,8 +118,6 @@ function pump() {
       console.error('sse:', e.message);
     }
   }
-  // takeUiCommands grava; não conta como mudança do quadro.
-  lastVersion = store.version();
 }
 
 setInterval(pump, 700).unref();
