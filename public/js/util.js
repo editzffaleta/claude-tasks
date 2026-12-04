@@ -215,11 +215,12 @@ const safeUrl = (u) => (/^(https?:|mailto:|\/api\/attachments\/|\/api\/public\/)
 
 function inline(s, { mentions = [] } = {}) {
   const codes = [];
-  s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
-  s = s
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy">`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${text}</a>`)
-    .replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, (_, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener">${url}</a>`)
+  const tags = [];
+  // HTML já montado (imagens e links) sai do texto e só volta no fim: as regras seguintes
+  // nunca o enxergam, então não conseguem criar marcação dentro de um atributo ou de outro link.
+  const keep = (html) => `\u0001${tags.push(html) - 1}\u0001`;
+  const plain = (t) => t.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[i]);
+  const emph = (t) => t
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?!\w)/g, '$1<i>$2</i>')
     .replace(/~~([^~]+)~~/g, '<s>$1</s>')
@@ -227,6 +228,12 @@ function inline(s, { mentions = [] } = {}) {
       const hit = mentions.find((n) => name.toLowerCase().startsWith(n.toLowerCase().split(' ')[0]));
       return hit ? `${pre}<span class="mention">@${name}</span>` : m;
     });
+  s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = s
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => keep(`<img src="${safeUrl(url)}" alt="${plain(alt)}" loading="lazy">`))
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, url) => keep(`<a href="${safeUrl(url)}" target="_blank" rel="noopener">${emph(text)}</a>`))
+    .replace(/(^|[\s(])(https?:\/\/[^\s<\u0000\u0001]+[^\s<.,;:!?)\u0000\u0001])/g, (_, pre, url) => `${pre}${keep(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`)}`);
+  s = emph(s).replace(/\u0001(\d+)\u0001/g, (_, i) => tags[i]);
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
@@ -245,7 +252,8 @@ export function md(src, opts = {}) {
     if (quote.length) html += `<blockquote>${quote.map((l) => inline(l, opts)).join('<br>')}</blockquote>`;
     quote = [];
   };
-  for (const line of esc(src).split('\n')) {
+  // \u0000 e \u0001 marcam trechos guardados em inline(); não podem vir do próprio texto.
+  for (const line of esc(src).replace(/[\u0000\u0001]/g, '').split('\n')) {
     if (code !== null) {
       if (/^```/.test(line)) { html += `<pre><code>${code.join('\n')}</code></pre>`; code = null; } else code.push(line);
       continue;
@@ -275,6 +283,12 @@ export function md(src, opts = {}) {
   closeQuote();
   return html;
 }
+
+// "#12" vira botão que abre a tarefa (chat). Só nos trechos de texto: as tags (e os
+// atributos delas) ficam como estão. Os atributos vêm escapados de md(), então não têm "<" nem ">".
+export const linkify = (html) => html.split(/(<[^>]*>)/)
+  .map((part, i) => (i % 2 ? part : part.replace(/(^|[\s(])#(\d+)\b/g, '$1<button class="task-link" data-task="$2">#$2</button>')))
+  .join('');
 
 // ---------- ícones ----------
 
