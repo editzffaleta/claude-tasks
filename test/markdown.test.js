@@ -16,6 +16,7 @@ test('formatação de sempre continua igual', () => {
   assert.equal(md('**veja [doc](https://a.b/c)**'), `<p><b>veja ${A('https://a.b/c', 'doc')}</b></p>`);
   assert.equal(md('https://a.b/x[doc](https://c.d)'), `<p>${A('https://a.b/x')}${A('https://c.d', 'doc')}</p>`);
   assert.equal(md('- [x] feito em https://a.b/c'), `<ul><li><span class="md-check on">☑</span> feito em ${A('https://a.b/c')}</li></ul>`);
+  assert.equal(md('[![CI](https://a.b/s.svg)](https://a.b/ci)'), `<p>${A('https://a.b/ci', '<img src="https://a.b/s.svg" alt="CI" loading="lazy">')}</p>`);
 });
 
 test('endereço no texto alternativo de uma imagem não vira link dentro do atributo', () => {
@@ -46,9 +47,14 @@ test('nenhum atributo gerado contém marcação', () => {
     '(https://e.f/g) ![x (https://h.i/j)](https://a.b/i.png)',
     '> citação ![q https://e.f/g](https://a.b/i.png)',
     '- item ![q https://e.f/g](https://a.b/i.png)',
+    '[x](https://e.f/`g`)',
+    '![x](https://e.f/`g`)',
+    '[x](https://e.f/![i](https://a.b/i.png))',
+    '[![q https://e.f/g](https://a.b/i.png)](https://a.b)',
   ];
   for (const src of hostis) {
     const html = md(src, { mentions: ['Ana Lima'] });
+    assert.doesNotMatch(html, /[\u0000\u0001]/, `marcador interno na saída de: ${src}`);
     assert.doesNotMatch(html, /="[^"]*</, `atributo com marcação em: ${src}\n${html}`);
     assert.equal((html.match(/<a /g) || []).length, (html.match(/<\/a>/g) || []).length, html);
     assert.doesNotMatch(html, /<a [^>]*>(?:(?!<\/a>).)*<a /s, `link dentro de link em: ${src}\n${html}`);

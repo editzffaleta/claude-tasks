@@ -230,10 +230,13 @@ function inline(s, { mentions = [] } = {}) {
     });
   s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   s = s
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => keep(`<img src="${safeUrl(url)}" alt="${plain(alt)}" loading="lazy">`))
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, url) => keep(`<a href="${safeUrl(url)}" target="_blank" rel="noopener">${emph(text)}</a>`))
+    .replace(/!\[([^\]]*)\]\(([^)\s\u0000\u0001]+)\)/g, (_, alt, url) => keep(`<img src="${safeUrl(url)}" alt="${plain(alt)}" loading="lazy">`))
+    .replace(/\[([^\]]+)\]\(([^)\s\u0000\u0001]+)\)/g, (_, text, url) => keep(`<a href="${safeUrl(url)}" target="_blank" rel="noopener">${emph(text)}</a>`))
     .replace(/(^|[\s(])(https?:\/\/[^\s<\u0000\u0001]+[^\s<.,;:!?)\u0000\u0001])/g, (_, pre, url) => `${pre}${keep(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`)}`);
-  s = emph(s).replace(/\u0001(\d+)\u0001/g, (_, i) => tags[i]);
+  // Um link pode guardar uma imagem (selo com link), então os marcadores voltam em cascata. Endereços
+  // nunca levam marcador (as regras acima não os aceitam ali), então nada volta dentro de um atributo.
+  const unkeep = (t) => t.replace(/\u0001(\d+)\u0001/g, (_, i) => unkeep(tags[i]));
+  s = unkeep(emph(s));
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
