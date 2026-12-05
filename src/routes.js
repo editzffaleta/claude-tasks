@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentName } from './agents.js';
 import { handleChat } from './chat.js';
-import { cleanId, forbid, now } from './db.js';
+import { cleanId, forbid, now, today } from './db.js';
 import { exportCsv, fetchJira, fetchTrello, importCsv, importJiraIssues, importTrelloBoard, runSync } from './importers.js';
 import { deleteInbox, deleteRule, inboxConfig, listRules, saveInbox, saveRule, syncInbox, testInbox } from './inbox.js';
 import { mailEnabled, sendLater, testSmtp } from './mailer.js';
@@ -85,7 +85,7 @@ export function buildRoutes({ store, setSession, clearSession, panelVersion }) {
     const tasks = store.listTasks({ project_id, project_ids: project_id ? undefined : project_ids, status: 'all', done_since: since, include_archived, limit: 5000 });
     return {
       version: store.version(),
-      today: new Date().toISOString().slice(0, 10),
+      today: today(),
       projects: store.listProjects({ project_ids }).map((p) => ({ ...p, my_role: store.projectRole(user, p) })),
       tasks,
       dependencies: store.allDependencies(tasks.map((t) => t.id)),
@@ -646,7 +646,7 @@ export function buildRoutes({ store, setSession, clearSession, panelVersion }) {
       const name = pid ? store.project(pid).name : 'todas';
       res.writeHead(200, {
         'content-type': 'text/csv; charset=utf-8',
-        'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`tarefas-${name}-${new Date().toISOString().slice(0, 10)}.csv`)}`,
+        'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`tarefas-${name}-${today()}.csv`)}`,
       });
       res.end(exportCsv(store, tasks));
     }],
