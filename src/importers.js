@@ -191,7 +191,8 @@ export function importRows(store, project_id, rows, { source = 'csv', actor } = 
         const own = !external && Number.isInteger(ownId) && ownId > 0 ? store.task(ownId) : null;
         const sameTask = own && own.project_id === project_id && own.created_at === String(get(row, 'created_at')[0] || '').trim();
         const existing = sameTask ? { id: own.id }
-          : external && store.db.prepare('SELECT id FROM tasks WHERE external_source = ? AND external_id = ?').get(input.external_source, String(external));
+          : external && store.db.prepare('SELECT id FROM tasks WHERE project_id = ? AND external_source = ? AND external_id = ?')
+            .get(project_id, input.external_source, String(external));
         let id;
         if (existing) {
           const { external_source: _s, external_id: _e, ...patch } = input;
@@ -347,7 +348,7 @@ export function importTrelloBoard(store, project_id, board, { actor, create_colu
           ...(card.dueComplete ? { status: 'done' } : column ? { column } : {}),
           archived: !!card.closed,
         };
-        const existing = store.db.prepare("SELECT id FROM tasks WHERE external_source = 'trello' AND external_id = ?").get(card.id);
+        const existing = store.db.prepare("SELECT id FROM tasks WHERE project_id = ? AND external_source = 'trello' AND external_id = ?").get(project_id, card.id);
         let id;
         if (existing) {
           store.updateTask(existing.id, input, actor);
