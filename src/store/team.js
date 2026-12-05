@@ -343,6 +343,10 @@ export const teamMethods = {
 
   notify({ user_ids = null, task_id = null, body, key = null, type = 'system' }) {
     const targets = user_ids ?? (this.hasUsers() ? this.listUsers().map((u) => u.id) : [null]);
+    // Aviso com chave que todos já receberam: nem abre transação. O servidor repete os avisos
+    // de prazo a cada minuto para cada tarefa atrasada.
+    const seen = (user_id) => this.db.prepare('SELECT 1 FROM notifications WHERE key = ? AND user_id IS ?').get(key, user_id);
+    if (key && targets.every(seen)) return 0;
     const delivered = [];
     this.transaction(() => {
       for (const user_id of targets) {
