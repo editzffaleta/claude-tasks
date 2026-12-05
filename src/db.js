@@ -650,7 +650,13 @@ export class Store extends EventEmitter {
 
   migrate() {
     const version = () => this.db.prepare('PRAGMA user_version').get().user_version;
-    if (version() >= MIGRATIONS.length) return;
+    // Banco migrado por um código mais novo (outra branch, ou o sistema atualizado e depois voltado):
+    // este código não conhece as tabelas e colunas novas. Melhor não abrir do que gravar errado.
+    if (version() > MIGRATIONS.length) {
+      throw new Error(`O banco ${this.path} está na versão ${version()}, mais nova que a deste código (${MIGRATIONS.length}). `
+        + `Rode o código atualizado (por exemplo, git pull na main) ou restaure um backup data/backup-v${MIGRATIONS.length}-*.db.`);
+    }
+    if (version() === MIGRATIONS.length) return;
     // Backup antes de mexer num banco que já tem dados.
     if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'tasks'").get()) {
       const backup = join(this.dataDir, `backup-v${version()}-${Date.now()}.db`);
