@@ -525,6 +525,13 @@ const MIGRATIONS = [
 
   // 5: aviso registrado só para não se repetir (quando a pessoa desligou o canal "no painel").
   (db) => db.exec('ALTER TABLE notifications ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'),
+
+  // 6: a chave externa (Jira, Trello, CSV com ID) é única dentro do projeto, não no quadro todo:
+  // a mesma origem importada em dois projetos vira duas cópias, sem uma sobrescrever a outra.
+  (db) => db.exec(`
+    DROP INDEX tasks_external;
+    CREATE UNIQUE INDEX tasks_external ON tasks(project_id, external_source, external_id) WHERE external_id IS NOT NULL;
+  `),
 ];
 
 
@@ -1221,7 +1228,8 @@ export class Store extends EventEmitter {
         project_id = parent.project_id;
       }
       if (input.external_source && input.external_id) {
-        const ext = this.db.prepare('SELECT id FROM tasks WHERE external_source = ? AND external_id = ?').get(input.external_source, String(input.external_id));
+        const ext = this.db.prepare('SELECT id FROM tasks WHERE project_id = ? AND external_source = ? AND external_id = ?')
+          .get(project_id, input.external_source, String(input.external_id));
         if (ext) return { task: this.task(ext.id), duplicate: true };
       } else {
         const existing = this.db.prepare(`
@@ -1308,6 +1316,14 @@ export class Store extends EventEmitter {
     const moving = fields.project_id && fields.project_id !== current.project_id;
     if (moving) {
       if (!this.project(fields.project_id)) fail(`Projeto ${fields.project_id} não encontrado`);
+      // A chave externa é única por projeto: a tarefa (ou uma subtarefa que vai junto) não pode
+      // chegar num projeto que já tem a mesma tarefa importada.
+      const clash = this.db.prepare(`
+        SELECT t.external_source, t.external_id FROM tasks t
+        WHERE (t.id = ? OR t.parent_id = ?) AND t.external_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM tasks o WHERE o.project_id = ? AND o.external_source = t.external_source AND o.external_id = t.external_id)`)
+        .get(id, id, fields.project_id);
+      if (clash) fail(`O projeto de destino já tem a tarefa importada ${clash.external_source} ${clash.external_id}`);
       fields.column_id = null;
       fields.sprint_id = null;
       fields.number = this.#nextNumber(fields.project_id);
