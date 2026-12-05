@@ -117,12 +117,24 @@ export function navigate(patch) {
   else emit('route');
 }
 
-export async function load({ live = false } = {}) {
+// Cada carga ganha um número. Se outra começou depois (troca de projeto, atualização ao vivo),
+// a resposta desta já está velha: em vez de aplicá-la por cima da mais nova, espera a mais nova.
+let loadSeq = 0;
+let newestLoad = null;
+
+export function load(opts) {
+  const seq = ++loadSeq;
+  newestLoad = loadState(opts, seq);
+  return newestLoad;
+}
+
+async function loadState({ live = false } = {}, seq) {
   const before = live && state.loaded ? new Map(state.tasks.map((t) => [t.id, t.updated_at])) : null;
   const q = new URLSearchParams();
   if (state.projectId) q.set('project', state.projectId);
   if (state.showArchived) q.set('archived', '1');
   const data = await api(`/api/state${q.size ? `?${q}` : ''}`);
+  if (seq !== loadSeq) return newestLoad;
   if (state.projectId && !data.projects.some((p) => p.id === state.projectId)) {
     state.projectId = null;
     syncUrl();
@@ -146,15 +158,23 @@ export async function load({ live = false } = {}) {
 let source = null;
 let polling = null;
 let reloading = null;
+let pendingVersion = null;
 let liveHandler = null;
 let liveWanted = false;
 const uiHandlers = new Set();
 export const onUiCommand = (fn) => uiHandlers.add(fn);
 
+// Um aviso que chega durante uma recarga não se perde: fica guardado e, quando ela termina,
+// recarrega de novo se a versão ainda for outra.
 async function reloadIfChanged(version, onChange) {
   if (version === state.version) return;
-  if (reloading) return;
-  reloading = load({ live: true }).then(() => onChange?.()).catch(() => {}).finally(() => { reloading = null; });
+  if (reloading) { pendingVersion = version; return; }
+  reloading = load({ live: true }).then(() => onChange?.()).catch(() => {}).finally(() => {
+    reloading = null;
+    const next = pendingVersion;
+    pendingVersion = null;
+    if (next) reloadIfChanged(next, onChange);
+  });
 }
 
 export function startLive(onChange) {
