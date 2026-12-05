@@ -32,6 +32,16 @@ export function me() {
 export const actingUser = () => currentUser || (process.env.CLAUDE_TASKS_ENFORCE ? me() : null);
 export const visible = () => store.visibleProjectIds(actingUser());
 
+// Ferramentas que leem ou gravam um caminho do computador (attach_file, import_tasks e
+// export_tasks com path) só valem nas sessões locais. No chat do painel quem conversa é um
+// membro do quadro, não o dono do computador onde o servidor roda. Não usa actingUser():
+// ele devolve null quando "eu" não é encontrado, e aí liberaria.
+export function guardLocalFiles() {
+  if (currentUser || process.env.CLAUDE_TASKS_ENFORCE) {
+    throw new Error('Ler ou gravar arquivos do computador só funciona nas sessões locais do Claude, não no chat do painel nem com CLAUDE_TASKS_ENFORCE.');
+  }
+}
+
 export function guardProject(project, level = 'read') {
   const user = actingUser();
   if (user && project) store.assertCan(user, project, level);

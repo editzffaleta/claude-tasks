@@ -9,7 +9,7 @@ import {
 } from '../db.js';
 import { DEFAULT_SETTINGS } from '../store/insights.js';
 import {
-  AGENT, actingUser, boardLink, describeTask, guardAdmin, guardProject, guardTask, me, overviewText, projectFrom, requireProject,
+  AGENT, actingUser, boardLink, describeTask, guardAdmin, guardLocalFiles, guardProject, guardTask, me, overviewText, projectFrom, requireProject,
   store, taskJson, taskLink, timeActor, userIds, visible,
 } from './context.js';
 import { EXTRA_TOOLS } from './tools-extra.js';
@@ -694,6 +694,7 @@ export const TOOLS = {
       required: ['id', 'path'],
     },
     run(args) {
+      guardLocalFiles();
       const a = store.attachFile(requireTask(args.id, 'edit').id, args.path, AGENT, args.name);
       return `Anexado em #${args.id}: ${a.name} (id ${a.id}, ${Math.ceil(a.size / 1024)} KB).`;
     },

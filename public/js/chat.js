@@ -4,7 +4,7 @@ import { api, attempt, stream } from './api.js';
 import { openTask } from './drawer.js';
 import { t } from './i18n.js';
 import { state, load, currentProject } from './state.js';
-import { $, ICON, esc, md } from './util.js';
+import { $, ICON, esc, linkify, md } from './util.js';
 
 // Sugestões são enviadas ao Claude já traduzidas (ele responde no idioma da pergunta).
 const SUGGESTIONS = /* i18n */ [
@@ -56,8 +56,6 @@ const TOOL_LABEL = /* i18n */ {
 let messages = [];
 let busy = false;
 let controller = null;
-
-const linkify = (html) => html.replace(/(^|[\s(>])#(\d+)\b/g, '$1<button class="task-link" data-task="$2">#$2</button>');
 
 function bubble(m) {
   if (m.role === 'user') return `<div class="msg user"><div class="bubble">${esc(m.body)}</div></div>`;

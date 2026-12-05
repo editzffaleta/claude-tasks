@@ -291,9 +291,9 @@ export const orgMethods = {
     const since = new Date(Date.now() - 2 * 60000).toISOString();
     const rows = this.db.prepare('SELECT * FROM ui_commands WHERE consumed_at IS NULL AND (user_id IS ? OR user_id IS NULL) AND created_at > ? ORDER BY id')
       .all(user_id ?? null, since);
+    // Marcar como consumido não é mudança do quadro: não mexe em this.writes (a versão).
     if (rows.length) {
       this.db.prepare(`UPDATE ui_commands SET consumed_at = ? WHERE id IN (${rows.map((r) => r.id).join(',')})`).run(now());
-      this.writes++;
     }
     return rows.map((r) => JSON.parse(r.command));
   },

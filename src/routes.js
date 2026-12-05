@@ -82,9 +82,12 @@ export function buildRoutes({ store, setSession, clearSession, panelVersion }) {
     const project_ids = vis(user);
     const include_archived = url.searchParams.get('archived') === '1';
     const since = new Date(Date.now() - 60 * 86400000).toISOString();
+    // A versão é lida antes dos dados: se outro processo gravar no meio, a aba recebe dados novos com
+    // a versão antiga e recarrega de novo no próximo aviso, em vez de ficar com dados velhos marcados como atuais.
+    const version = store.version();
     const tasks = store.listTasks({ project_id, project_ids: project_id ? undefined : project_ids, status: 'all', done_since: since, include_archived, limit: 5000 });
     return {
-      version: store.version(),
+      version,
       today: today(),
       projects: store.listProjects({ project_ids }).map((p) => ({ ...p, my_role: store.projectRole(user, p) })),
       tasks,

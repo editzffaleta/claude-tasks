@@ -686,12 +686,18 @@ export class Store extends EventEmitter {
     return `${data_version}.${this.writes}`;
   }
 
+  // Linhas inseridas, alteradas ou apagadas por esta conexão desde que ela abriu.
+  #changes() {
+    return this.db.prepare('SELECT total_changes() AS n').get().n;
+  }
+
   // Reentrante: só a transação mais externa abre e fecha. Os eventos (usados pelas
   // automações e notificações) só disparam depois do COMMIT.
   transaction(fn) {
     if (this.depth++) {
       try { return fn(); } finally { this.depth--; }
     }
+    const changesBefore = this.#changes();
     this.db.exec('BEGIN IMMEDIATE');
     let ok = false;
     try {
@@ -704,7 +710,9 @@ export class Store extends EventEmitter {
       throw e;
     } finally {
       this.depth--;
-      this.writes++;
+      // A versão só muda se alguma linha mudou: uma transação que só leu, ou que desistiu
+      // (ex.: aviso que já existia), não faz todas as abas do painel recarregarem.
+      if (ok && this.#changes() !== changesBefore) this.writes++;
       const events = this.queued;
       this.queued = [];
       if (ok) {

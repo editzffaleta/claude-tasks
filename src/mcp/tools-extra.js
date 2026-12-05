@@ -6,7 +6,7 @@ import { FIELD_TYPES, ROLES, ROLE_LABEL, cleanId, formatTask } from '../db.js';
 import { exportCsv, fetchJira, fetchTrello, importCsv, importJiraIssues, importTrelloBoard } from '../importers.js';
 import { mapStatus, queryMap, readSimulation, simulationTasks } from '../mapa.js';
 import {
-  AGENT, actingUser, boardLink, guardAdmin, guardProject, guardTask, me, projectFrom, requireProject, store, taskLink, userIds, visible,
+  AGENT, actingUser, boardLink, guardAdmin, guardLocalFiles, guardProject, guardTask, me, projectFrom, requireProject, store, taskLink, userIds, visible,
 } from './context.js';
 
 const READ = { readOnlyHint: true, openWorldHint: false };
@@ -356,6 +356,7 @@ export const EXTRA_TOOLS = {
       },
     },
     run(args) {
+      if (args.path) guardLocalFiles();
       const project = projectFrom(args, { create: false });
       const tasks = store.listTasks({ project_id: project?.id, project_ids: project ? undefined : visible(), status: args.status || 'all', limit: 5000 });
       const content = args.format === 'json' ? JSON.stringify(tasks, null, 2) : exportCsv(store, tasks);
@@ -388,6 +389,7 @@ export const EXTRA_TOOLS = {
       required: ['source'],
     },
     async run(args) {
+      if (args.source === 'csv' || args.source === 'trello_file') guardLocalFiles();
       const project = requireProject(args, { level: 'manage' });
       let r;
       if (args.source === 'csv') r = importCsv(store, project.id, readFileSync(args.path, 'utf8'), { actor: AGENT });
