@@ -1566,11 +1566,12 @@ Os índices cobrem os acessos mais comuns:
 
 O esquema é versionado por `PRAGMA user_version`. Ao abrir o banco, `migrate()` faz o seguinte:
 
-1. Se a versão do banco é menor que a do código **e já existem dados**, salva antes um backup com `VACUUM INTO data/backup-v<versão atual>-<timestamp>.db`.
-2. Se alguma migração pendente **reconstrói tabelas**, desliga as chaves estrangeiras (`PRAGMA foreign_keys = OFF`, que só vale fora de transação). Sem isso, o `DROP TABLE` apagaria em cascata.
-3. Aplica **todas** as migrações pendentes dentro de um único `BEGIN IMMEDIATE`, o que evita corrida entre processos.
-4. Nas reconstruções, roda `PRAGMA foreign_key_check` antes do COMMIT e aborta (ROLLBACK) se houver referência quebrada.
-5. Atualiza `user_version`, confirma e religa as chaves estrangeiras.
+1. Se a versão do banco é **maior** que a do código (o banco foi migrado por uma versão mais nova, por exemplo de outra branch), não abre: para com o erro "O banco … está na versão N, mais nova que a deste código (M)". Isso protege o banco de um código que não conhece o esquema dele.
+2. Se a versão do banco é menor que a do código **e já existem dados**, salva antes um backup com `VACUUM INTO data/backup-v<versão atual>-<timestamp>.db`.
+3. Se alguma migração pendente **reconstrói tabelas**, desliga as chaves estrangeiras (`PRAGMA foreign_keys = OFF`, que só vale fora de transação). Sem isso, o `DROP TABLE` apagaria em cascata.
+4. Aplica **todas** as migrações pendentes dentro de um único `BEGIN IMMEDIATE`, o que evita corrida entre processos.
+5. Nas reconstruções, roda `PRAGMA foreign_key_check` antes do COMMIT e aborta (ROLLBACK) se houver referência quebrada.
+6. Atualiza `user_version`, confirma e religa as chaves estrangeiras.
 
 | Versão | Conteúdo |
 | --- | --- |
@@ -1744,6 +1745,7 @@ npm run mcp # servidor MCP no terminal (stdio)
 | Sem notificações do macOS | desligadas nas Configurações, na sua matriz de notificações ou nos Ajustes do Sistema | ligue em Configurações e em Minha conta; permita "Script Editor/osascript" em Ajustes → Notificações |
 | "database is locked" | gravação muito longa concorrente | raro (há espera de 5 s); tente de novo |
 | Migração: "A migração deixou referências quebradas" | banco com dados inconsistentes | nada foi alterado (ROLLBACK); restaure o backup `backup-v<versão>-…` se precisar e corrija as linhas citadas |
+| "O banco … está na versão N, mais nova que a deste código (M)" | o banco foi aberto antes por um código mais novo (outra branch aberta na pasta do serviço, ou uma atualização desfeita) | volte a rodar o código mais novo (`git pull` na `main`) ou, se a mudança foi descartada, pare o serviço e restaure o `backup-v<M>-…` mais recente. Ele perde o que foi gravado depois dele |
 | Aba Mapa do código vazia, ou Perguntar não funciona no mapa | mapa feito fora da raiz do projeto, CLI não encontrada pelo serviço ou papel sem edição | veja [MAPA.md § 11](MAPA.md#11-solução-de-problemas) |
 | Esqueci a senha (única conta) | — | com SMTP, use "Esqueci a senha"; sem SMTP e sem outro administrador, pare o serviço e rode `sqlite3 data/tasks.db "DELETE FROM sessions; DELETE FROM users;"` para refazer o primeiro acesso (as tarefas são mantidas) |
 
