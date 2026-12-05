@@ -1236,7 +1236,7 @@ Veja a [seção 8.6](#86-convites-e-redefinição-de-senha). Sem SMTP, a tela de
 
 ## 10. Importação e exportação
 
-Importar exige ser gerente ou dono do projeto de destino. Reimportar **atualiza** as tarefas já trazidas (casadas pelo id externo), em vez de duplicar.
+Importar exige ser gerente ou dono do projeto de destino. Reimportar no mesmo projeto **atualiza** as tarefas já trazidas (casadas pelo id externo), em vez de duplicar. Importar a mesma origem em outro projeto cria cópias independentes lá.
 
 ### 10.1 Exportar CSV
 
@@ -1476,7 +1476,7 @@ Datas e horas são ISO 8601 em UTC (`created_at` etc.). Datas de calendário (`s
 | rank | REAL | ordem na coluna |
 | recurrence | TEXT (JSON) | `{freq, interval, weekdays?, monthday?, until?, count?, n?}` |
 | recurrence_next_id | INTEGER | próxima ocorrência já criada |
-| external_source, external_id | TEXT | jira/trello/csv/email + id; índice único quando há id |
+| external_source, external_id | TEXT | jira/trello/csv/email + id; único por projeto quando há id |
 | archived_at | TEXT | |
 | created_by | → users | SET NULL |
 | created_at, updated_at, completed_at | TEXT | |
@@ -1553,7 +1553,7 @@ Datas e horas são ISO 8601 em UTC (`created_at` etc.). Datas de calendário (`s
 ### Índices
 Os índices cobrem os acessos mais comuns:
 
-- `tasks(project_id, status)`, `tasks(parent_id)`, `tasks(sprint_id)`, `tasks(due_date)`, `tasks(project_id, number)` único, `tasks(external_source, external_id)` único parcial
+- `tasks(project_id, status)`, `tasks(parent_id)`, `tasks(sprint_id)`, `tasks(due_date)`, `tasks(project_id, number)` único, `tasks(project_id, external_source, external_id)` único parcial
 - `projects(key)` único parcial, `labels(projeto, nome)` único, `inbox_messages(inbox_id, message_id)` único parcial
 - `notes(task_id)`, `dependencies(blocked_by)`, `time_entries(task_id)`, `attachments(task_id)`
 - `notifications(user_id, read_at)`, `notifications(key)`
@@ -1580,6 +1580,7 @@ O esquema é versionado por `PRAGMA user_version`. Ao abrir o banco, `migrate()`
 | 3 | Paridade com o Taskosaur. **Reconstrói** `users` (papel `viewer`, avatar, desativação), `invites` (papel `viewer`, projeto e papel no projeto), `sprints` (status `cancelled`) e `tasks` (número por projeto, prioridade `lowest`, relator, estimativa restante, pontos, origem externa), porque o SQLite não altera `CHECK` de tabela existente. Numera as tarefas por projeto. Cria organizações ("Minha organização"), workspaces ("Geral") e papéis, e põe todos os projetos no workspace "Geral". Acrescenta aos projetos workspace, prefixo, status, prioridade, visibilidade, datas, imagem e próximo número; aos comentários, resposta e edição; às dependências, o tipo; às notificações, o tipo. Cria labels, campos personalizados e valores, observadores, workflows, transições, links públicos, preferências por usuário, redefinição de senha, caixas de entrada (com regras e mensagens), sincronizações externas e comandos para o painel. |
 | 4 | Guarda o compromisso das sprints ao concluir (`committed_tasks`, `committed_points`), para a velocidade não mostrar planejado = feito. |
 | 5 | `notifications.hidden`: avisos com chave guardados escondidos quando a pessoa desligou o canal "No painel", para o e-mail e o macOS não se repetirem a cada minuto. |
+| 6 | A chave externa das tarefas importadas (`external_source`, `external_id`) passa a ser única por projeto, não no quadro todo. Só troca um índice. |
 
 ### 13.2 Backups
 

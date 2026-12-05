@@ -1322,7 +1322,7 @@ Novas tarefas: tipo bug, prioridade medium · resposta automática ligada
 
 #### `import_tasks`
 
-Importa tarefas para um projeto. Reimportar **atualiza** as tarefas já trazidas (casadas pelo id externo) em vez de duplicar. Mapeamento completo em [SISTEMA.md § 10](SISTEMA.md#10-importação-e-exportação).
+Importa tarefas para um projeto. Reimportar no mesmo projeto **atualiza** as tarefas já trazidas (casadas pelo id externo) em vez de duplicar. A mesma origem em outro projeto vira cópias lá. Mapeamento completo em [SISTEMA.md § 10](SISTEMA.md#10-importação-e-exportação).
 
 | Parâmetro | Tipo | Descrição |
 | --- | --- | --- |
